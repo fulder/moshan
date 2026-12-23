@@ -1,3 +1,5 @@
+from loguru import logger
+
 import reviews_db
 import tenrai
 import tmdb
@@ -13,13 +15,22 @@ tenrai_api = tenrai.TenraiApi()
 
 
 def handler(event, context):
-    _check_tmdb_updates()
+    # One failing source shouldn't skip the others; still fail the run
+    failed = []
+    for check in (
+        _check_tmdb_updates,
+        _check_tvmaze_updates,
+        _check_mal_updates,
+        _check_mal_sequels,
+    ):
+        try:
+            check()
+        except Exception:
+            logger.exception(f"{check.__name__} failed")
+            failed.append(check.__name__)
 
-    _check_tvmaze_updates()
-
-    _check_mal_updates()
-
-    _check_mal_sequels()
+    if failed:
+        raise RuntimeError(f"Failed checks: {', '.join(failed)}")
 
 
 def _check_tmdb_updates():

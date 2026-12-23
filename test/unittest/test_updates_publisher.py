@@ -1,3 +1,5 @@
+import pytest
+
 import updates_publisher
 
 
@@ -63,3 +65,26 @@ def test_mal_sequels_checks_new_and_publishes_known(mocker):
         "5",
         {"mal_id": 10, "title": "S2", "start": "2027-01-05", "status": None},
     )
+
+
+def test_handler_runs_all_checks_when_one_fails(mocker):
+    mocker.patch.object(
+        updates_publisher,
+        "_check_tmdb_updates",
+        autospec=True,
+        side_effect=Exception("400"),
+    )
+    later = [
+        mocker.patch.object(updates_publisher, name)
+        for name in (
+            "_check_tvmaze_updates",
+            "_check_mal_updates",
+            "_check_mal_sequels",
+        )
+    ]
+
+    with pytest.raises(RuntimeError, match="_check_tmdb_updates"):
+        updates_publisher.handler(None, None)
+
+    for check in later:
+        check.assert_called_once()

@@ -6,6 +6,9 @@ import utils
 
 TMDB_TOKEN = os.getenv("TMDB_TOKEN")
 
+# TMDB rejects higher pages with a 400 (status_code 22)
+MAX_PAGES = 500
+
 
 class TmdbApi:
     def __init__(self):
@@ -28,9 +31,14 @@ class TmdbApi:
     def get_all_changes(self):
         ret = self.get_changes()
         total_pages = ret["total_pages"]
-        items = ret["results"]
+        items = list(ret["results"])
 
-        for i in range(2, total_pages + 1):
+        if total_pages > MAX_PAGES:
+            logger.bind(totalPages=total_pages).warning(
+                f"TMDB changes past page {MAX_PAGES} are skipped"
+            )
+
+        for i in range(2, min(total_pages, MAX_PAGES) + 1):
             ret = self.get_changes(i)
             items += ret["results"]
         return items
