@@ -86,3 +86,9 @@ DynamoDB pages), which is why the API Lambda has 2048 MB (a full vCPU).
 - To split API server time from download time, time `fetch` until the
   headers arrive vs `await r.json()` in the console (gzip is on, so the
   download is rarely the slow part).
+- Dependabot auto-merge (`auto-merge.yml`) runs on `pull_request`, so its PAT
+  `AUTO_MERGE_TOKEN` must be a **Dependabot** secret (Actions secrets aren't
+  visible there). `GITHUB_TOKEN` can't replace it: `main` needs the code
+  owner's approval and its merges wouldn't trigger the deploy. PRs stuck after
+  a fix: `@dependabot recreate`; if ignored, `gh pr review --approve` +
+  `gh pr merge --squash` (`--auto` errors once the PR is already mergeable).
