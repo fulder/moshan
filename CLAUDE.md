@@ -33,11 +33,11 @@ Frontend (`docs/`): `npm install`, `make lint` / `make lintfix` (eslint).
 ## Architecture
 
 **One code bundle, no layers**: all code lives flat in `src/` and is the
-`CodeUri` of all three Lambdas (only the handler differs), so imports are
+`CodeUri` of all four Lambdas (only the handler differs), so imports are
 flat (`import tenrai`, `import reviews_db`); tests put `src/` on `sys.path`
 (`test/unittest/conftest.py`).
 
-**Three Lambda functions**:
+**Four Lambda functions**:
 * `app.handler` — the API (`src/app`): `__init__.py` wires routes, auth
   middleware (decodes the JWT for `username` only; the signature is checked by
   the Cognito authorizer in API Gateway), pydantic validation (422) and
@@ -47,6 +47,8 @@ flat (`import tenrai`, `import reviews_db`); tests put `src/` on `sys.path`
   publishes SNS notifications (`ItemUpdatesTopic`) for listed items.
 * `updates_subscriber.handler` — consumes those and refreshes `api_cache`
   (title, status, episode counts…) and sends Telegram pings.
+* `unseen_digest.handler` — weekly: one Telegram message listing shows with
+  aired episodes not yet seen (Watching/Following/Finished).
 
 **External API clients**: `src/tmdb.py`, `tvmaze.py`, `tenrai.py`; shared
 HTTP plumbing (`send_request`, `HttpError`) in `src/utils.py`.
@@ -84,3 +86,9 @@ DynamoDB pages), which is why the API Lambda has 2048 MB (a full vCPU).
 - To split API server time from download time, time `fetch` until the
   headers arrive vs `await r.json()` in the console (gzip is on, so the
   download is rarely the slow part).
+- Dependabot auto-merge (`auto-merge.yml`) runs on `pull_request`, so its PAT
+  `AUTO_MERGE_TOKEN` must be a **Dependabot** secret (Actions secrets aren't
+  visible there). `GITHUB_TOKEN` can't replace it: `main` needs the code
+  owner's approval and its merges wouldn't trigger the deploy. PRs stuck after
+  a fix: `@dependabot recreate`; if ignored, `gh pr review --approve` +
+  `gh pr merge --squash` (`--auto` errors once the PR is already mergeable).
